@@ -3,12 +3,13 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { networkInterfaces } from 'node:os';
 
 const web = fileURLToPath(new URL('../web/', import.meta.url));
 const args = new Set(process.argv.slice(2));
-const supported = new Set(['--prepare', '--no-open']);
+const supported = new Set(['--prepare', '--no-open', '--lan']);
 if ([...args].some(arg => !supported.has(arg))) {
-  console.error('Usage: Start-Studio.bat [--prepare] [--no-open]');
+  console.error('Usage: Start-Studio.bat [--prepare] [--no-open] [--lan]');
   process.exit(1);
 }
 const [major, minor] = process.versions.node.split('.').map(Number);
@@ -42,9 +43,19 @@ console.log('[2/3] Building current source...');
 npm('run', 'build');
 if (args.has('--prepare')) process.exit(0);
 console.log('[3/3] Starting Studio. Keep this window open. Ctrl+C stops the server.');
-console.log('Local preview only. If port 5173 is occupied, close the previous Studio window first.');
+console.log('If port 5173 is occupied, close the previous Studio window first.');
 // A fixed host/port keeps browser-local reviews on the same origin between runs.
 // strictPort prevents silently opening a new origin and appearing to lose reviews.
-const preview = ['run', 'preview', '--', '--host', 'localhost', '--port', '5173', '--strictPort'];
+const lan = args.has('--lan');
+const preview = ['run', 'preview', '--', '--host', lan ? '0.0.0.0' : 'localhost', '--port', '5173', '--strictPort'];
+if (lan) {
+  let addresses = [];
+  try { addresses = Object.values(networkInterfaces()).flat().filter(item => item && item.family === 'IPv4' && !item.internal).map(item => item.address); }
+  catch { console.log('Could not list IPv4 addresses automatically; run ipconfig on the server PC.'); }
+  console.log('LAN test mode: the following addresses may be reachable from another PC:');
+  for (const address of new Set(addresses)) console.log(`  http://${address}:5173/    http://${address}:5173/__studio/health`);
+  console.log('Use the server PC IPv4 address on the same network. Allow inbound TCP 5173 in Windows Firewall if needed.');
+  console.log('This is a test server without authentication. Use only on a trusted test network; Ctrl+C stops it.');
+} else console.log('Local preview only. Pass --lan to allow another PC on the same network.');
 if (!args.has('--no-open')) preview.push('--open');
 npm(...preview);
