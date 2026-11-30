@@ -15,17 +15,15 @@
 
 ## 실행 — Windows
 
-### 같은 네트워크의 다른 PC에서 접속 확인
+### 서버 PC에서 개발 PC의 Studio 연결 확인
 
-서버 PC에 Node.js와 Studio 소스를 준비한 뒤 **`Start-Studio-LAN.bat`를 더블클릭**합니다. 처음에는 npm 패키지 설치와 빌드가 진행됩니다. 창에 표시된 서버 PC의 IPv4 주소 중 개발 PC와 같은 네트워크에 있는 주소를 선택합니다.
+1. **개발 PC**에서 Studio 소스를 준비하고 `Start-Studio-LAN.bat`를 실행합니다. 창에 표시된 해당 PC의 IPv4 주소를 확인합니다. Studio 브라우저 화면의 상태 표시가 필요하지 않습니다.
+2. **서버 PC**에서 [DatasetHub의 `feat/log-collector-prototype` 브랜치](https://github.com/WithMK/DatasetHub/tree/feat/log-collector-prototype)의 Desktop을 실행해 `개발 PC 연결` 메뉴에 해당 IPv4 주소를 등록합니다.
+3. 서버의 `전체 연결 확인` 버튼으로 응답을 확인합니다. 화면이 열려 있으면 30초마다 다시 확인합니다. 서버가 `GET http://개발PC_IP:5173/__studio/health`로 직접 요청하여 Studio의 응답과 시각을 확인합니다.
 
-개발 PC의 브라우저에서 `http://서버IP:5173/`을 열고 **DatasetHub → Studio 웹 서버 연결 확인**에서 `연결 성공`을 확인합니다. 주소창에서 `http://서버IP:5173/__studio/health`를 직접 열면 `status: ok`, 서버 UTC 시각이 JSON으로 나옵니다. `localhost`는 그 주소를 연 PC 자신이므로 개발 PC에서는 반드시 **서버 PC IP**를 사용합니다. 서버에서 `ipconfig`로 IPv4를 확인할 수도 있습니다.
+개발 PC의 Windows 방화벽에서 인바운드 TCP 5173을 허용해야 할 수 있습니다. **서버 PC에서** `Test-NetConnection 개발PC_IP -Port 5173`을 실행하면 포트 접근 여부를 구분할 수 있습니다. `localhost`는 서버 PC 자신이므로 개발 PC의 실제 IPv4를 등록하세요. 이 응답은 Studio 테스트 서버의 도달 여부만 증명하며 실제 DatasetHub 수집·검사 데이터 연동과는 별개입니다. 개발 PC에서 Studio 실행 창을 닫으면 다음 연결 확인에서 실패로 표시됩니다.
 
-접속이 안 되면 서버 PC의 Windows 방화벽에서 **인바운드 TCP 5173**을 테스트 네트워크에 한해 허용하고, 서버 창이 실행 중인지, 양쪽 PC가 같은 망/VLAN인지 확인합니다. 개발 PC PowerShell의 `Test-NetConnection 서버IP -Port 5173`으로 포트 도달 여부를 분리 확인할 수 있습니다. 브라우저가 열리면 두 PC 사이 HTTP 통신이 된 것이며 Ping 응답만으로는 앱 접속을 판정하지 않습니다. IP 변경 시 새 주소로 접속합니다.
-
-LAN 모드는 인증 없는 **시험용 Studio 웹 서버**를 네트워크에 노출합니다. 신뢰할 수 있는 테스트망에서만 실행하세요. 브라우저별 Mock 검토·Dataset 자료는 서로 공유되지 않습니다. 이 연결 확인은 **Studio 서버 접속**만 뜻하며 DatasetHub 수집 PC, SMB 공유폴더, 실제 데이터 API의 정상 상태는 확인하지 않습니다. 그 연동은 후속 단계입니다. 기존 `Start-Studio.bat`는 localhost 전용으로 유지됩니다. 기존 브라우저의 `localhost:5173` 저장 자료는 `서버IP:5173`에서 보이지 않습니다(브라우저 origin별 저장).
-
-Node.js 24 LTS와 Git이 필요합니다. 현재 개발 브랜치는 `feat/studio-phase5-6-management`입니다.
+LAN 모드는 인증 없는 시험용 서버이므로 신뢰할 수 있는 테스트망에서만 사용합니다. 기존 `Start-Studio.bat`는 localhost 전용입니다. 브라우저의 Mock 검토 자료는 브라우저별 origin에만 저장되며 서버 PC와 공유되지 않습니다.
 
 ### 더블클릭 실행 (권장)
 
