@@ -1,10 +1,25 @@
-import { readdir, realpath, stat } from 'node:fs/promises';
+import { readdir, realpath, stat, readFile } from 'node:fs/promises';
 import { resolve, relative, isAbsolute, extname, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import * as bmp from 'bmp-ts';
 import type { Plugin, ViteDevServer, PreviewServer } from 'vite';
 import type { ImageKind, ImageProduct, ProductImagePage } from '../src/shared/domain/productImages.ts';
-const formats = new Set(['.png','.jpg','.jpeg','.tif','.tiff','.webp']);
+const formats = new Set(['.png','.jpg','.jpeg','.tif','.tiff','.bmp','.webp']);
+export function decodeBmp(input:Buffer) {
+  if(input.length<54 || input.toString('ascii',0,2)!=='BM' || input.readUInt32LE(14)<40) throw new Error('지원하지 않거나 손상된 BMP 헤더입니다.');
+  const width=input.readInt32LE(18),height=Math.abs(input.readInt32LE(22));
+  if(width<=0 || height<=0 || width*height>128_000_000) throw new Error('BMP 크기가 잘못되었거나 128MP 제한을 초과합니다.');
+  const decoded=bmp.decode(input);
+  const data=Buffer.alloc(width*height*3);
+  // bmp-ts returns ABGR. Ignore the unused alpha byte in industrial grayscale/color BMPs.
+  for(let pixel=0;pixel<width*height;pixel++) {
+    data[pixel*3]=decoded.data[pixel*4+3];
+    data[pixel*3+1]=decoded.data[pixel*4+2];
+    data[pixel*3+2]=decoded.data[pixel*4+1];
+  }
+  return {data,width,height};
+}
 sharp.cache({memory:32,files:0,items:32});
 sharp.concurrency(1);
 export class ProductImageStore {
@@ -67,7 +82,13 @@ export class ProductImageStore {
     if(this.workers>=2)await new Promise<void>(resolve=>this.waiters.push(resolve));
     else this.workers++;
     try {
-      return await sharp(path,{limitInputPixels:128_000_000,page:0}).rotate()
+      let image;
+      if(extname(path).toLowerCase()==='.bmp') {
+        if((await stat(path)).size>512*1024*1024)throw new Error('BMP 파일이 512MB 제한을 초과합니다.');
+        const decoded=decodeBmp(await readFile(path));
+        image=sharp(decoded.data,{raw:{width:decoded.width,height:decoded.height,channels:3},limitInputPixels:128_000_000});
+      } else image=sharp(path,{limitInputPixels:128_000_000,page:0});
+      return await image.rotate()
         .resize({width:size==='thumb'?280:4096,height:size==='thumb'?180:4096,fit:'inside',withoutEnlargement:true})
         .flatten({background:'#ffffff'}).jpeg({quality:size==='thumb'?78:92}).toBuffer();
     } finally { const next=this.waiters.shift();if(next)next();else this.workers--; }

@@ -6,6 +6,14 @@ test('product folders, CSI/Side thumbnails, viewer and empty category',async({pa
  await page.goto('product-images');await expect(page.getByRole('heading',{name:'제품 이미지',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'이미지 열기 csi001.tif',exact:true}).click();const viewer=page.getByRole('dialog',{name:'이미지 확대'});await expect(viewer).toBeVisible();
  await viewer.getByRole('button',{name:'확대',exact:true}).click();await expect(viewer.locator('output')).toHaveText('125%');
+ const stage=viewer.locator('.product-viewer-stage');await stage.hover();
+ await page.mouse.wheel(0,-100);await expect.poll(async()=>Number((await viewer.locator('output').innerText()).replace('%',''))).toBeGreaterThan(125);
+ await page.mouse.wheel(0,100);await expect(viewer.locator('output')).toHaveText('125%');
+ const beforeDrag=await viewer.getByRole('img').getAttribute('style');
+ const box=await stage.boundingBox();if(!box)throw new Error('Viewer stage missing');
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+40,box.y+box.height/2+30);await page.mouse.up();
+ await expect(viewer.getByRole('img')).toHaveAttribute('style',beforeDrag!);
+ await viewer.getByRole('button',{name:'맞춤',exact:true}).click();await expect(viewer.locator('output')).toHaveText('100%');
  await viewer.getByRole('button',{name:'다음',exact:true}).click();await expect(viewer.getByRole('img')).toHaveAttribute('alt','csi002.tif');
  await page.keyboard.press('Escape');await expect(viewer).toHaveCount(0);
  await page.getByRole('button',{name:'Side',exact:true}).click();await expect(page.getByText(/이 폴더에 지원하는 이미지가 없습니다/)).toBeVisible();
