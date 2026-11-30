@@ -22,3 +22,21 @@ export function paintMark(context:CanvasRenderingContext2D,mark:Mark,box:{left:n
  context.stroke();context.font='13px sans-serif';const label=measurement(mark,source,pitch),tx=Math.min(x,ex),ty=Math.max(16,Math.min(y,ey)-6);
  const width=context.measureText(label).width;context.fillStyle='#000c';context.fillRect(tx-2,ty-14,width+4,18);context.fillStyle='#ffcc45';context.fillText(label,tx,ty);
 }
+/** Returns the topmost annotation within a fixed screen-pixel tolerance. Rectangle interiors do not count. */
+export function hitMark(marks:Mark[],point:Point,rendered:Dimensions,tolerance=8):number {
+ const p={x:point.x*rendered.width,y:point.y*rendered.height};
+ function distance(a:Point,b:Point) {
+  const x=a.x*rendered.width,y=a.y*rendered.height,dx=(b.x-a.x)*rendered.width,dy=(b.y-a.y)*rendered.height;
+  const length=dx*dx+dy*dy,t=length?Math.max(0,Math.min(1,((p.x-x)*dx+(p.y-y)*dy)/length)):0;
+  return Math.hypot(p.x-x-t*dx,p.y-y-t*dy);
+ }
+ for(let index=marks.length-1;index>=0;index--) {
+  const mark=marks[index];
+  if(mark.kind==='line') {if(distance(mark.start,mark.end)<=tolerance)return index;}
+  else {
+   const a=mark.start,b={x:mark.end.x,y:mark.start.y},c=mark.end,d={x:mark.start.x,y:mark.end.y};
+   if(Math.min(distance(a,b),distance(b,c),distance(c,d),distance(d,a))<=tolerance)return index;
+  }
+ }
+ return -1;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calibration, imagePoint, measurement, type Mark } from '../src/features/product-images/measurement';
+import { calibration, imagePoint, measurement, hitMark, type Mark } from '../src/features/product-images/measurement';
 describe('source-pixel measurements',()=>{
  it('uses original dimensions rather than preview or screen pixels',()=>{
   const line:Mark={kind:'line',start:{x:0,y:0},end:{x:.3,y:.4}};
@@ -16,5 +16,26 @@ describe('source-pixel measurements',()=>{
  it('requires positive object-space calibration and supports independent X/Y pixel spacing',()=>{
   expect(calibration('7.5','')).toEqual({x:7.5,y:7.5});expect(calibration('7.5','8')).toEqual({x:7.5,y:8});
   for(const pair of [['',''],['0','1'],['-1','1'],['NaN','1'],['2','-1']])expect(calibration(pair[0],pair[1])).toBeUndefined();
+ });
+});
+
+describe('annotation eraser',()=>{
+ const line:Mark={kind:'line',start:{x:.1,y:.2},end:{x:.9,y:.2}};
+ const rect:Mark={kind:'rect',start:{x:.25,y:.4},end:{x:.75,y:.8}};
+ it('selects line segments with a fixed screen-pixel tolerance at any zoom',()=>{
+  expect(hitMark([line],{x:.5,y:.206},{width:1000,height:1000})).toBe(0);
+  expect(hitMark([line],{x:.5,y:.206},{width:2000,height:2000})).toBe(-1);
+  expect(hitMark([line],{x:.5,y:.203},{width:2000,height:2000})).toBe(0);
+  expect(hitMark([line],{x:.99,y:.2},{width:1000,height:1000})).toBe(-1);
+ });
+ it('erases rectangle borders rather than unrelated clicks inside them',()=>{
+  expect(hitMark([line,rect],{x:.5,y:.4},{width:1000,height:1000})).toBe(1);
+  expect(hitMark([line,rect],{x:.5,y:.6},{width:1000,height:1000})).toBe(-1);
+  expect(hitMark([line,rect],{x:.75,y:.65},{width:1000,height:1000})).toBe(1);
+ });
+ it('selects the topmost overlapping annotation and handles reversed rectangles',()=>{
+  expect(hitMark([line,line],{x:.4,y:.2},{width:1000,height:1000})).toBe(1);
+  expect(hitMark([{...rect,start:rect.end,end:rect.start}],{x:.5,y:.4},{width:1000,height:1000})).toBe(0);
+  expect(hitMark([],{x:0,y:0},{width:1000,height:1000})).toBe(-1);
  });
 });

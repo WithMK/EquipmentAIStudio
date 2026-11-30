@@ -23,9 +23,19 @@ test('product folders, CSI/Side thumbnails, viewer and empty category',async({pa
  const plane=await viewer.locator('.product-viewer-plane').boundingBox();if(!plane)throw new Error('Image plane missing');
  async function draw(x:number,y:number,ex:number,ey:number){await page.mouse.move(plane!.x+plane!.width*x,plane!.y+plane!.height*y);await page.mouse.down();await page.mouse.move(plane!.x+plane!.width*ex,plane!.y+plane!.height*ey);await page.mouse.up();}
  await draw(.2,.3,.7,.3);await expect(viewer.locator('.product-measure-overlay line')).toHaveCount(1);await expect(viewer.locator('.product-measure-overlay text')).toContainText('µm');
+ await expect(viewer.getByRole('button',{name:'이동',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(viewer.getByRole('button',{name:'선 측정',exact:true})).toHaveAttribute('aria-pressed','false');
+ await draw(.3,.6,.5,.6);await expect(viewer.locator('.product-measure-overlay line')).toHaveCount(1);
+ await viewer.getByRole('button',{name:'맞춤',exact:true}).click();
  await viewer.getByRole('button',{name:'사각형 측정',exact:true}).click();await draw(.25,.4,.6,.7);await expect(viewer.locator('.product-measure-overlay rect')).toHaveCount(1);
  const capture=page.waitForEvent('download');await viewer.getByRole('button',{name:'화면 캡처',exact:true}).click();const png=await capture;expect(png.suggestedFilename()).toBe('csi001_annotated.png');const pngBytes=await readFile((await png.path())!);expect([...pngBytes.subarray(0,8)]).toEqual([137,80,78,71,13,10,26,10]);
  const original=page.waitForEvent('download');await viewer.getByRole('link',{name:'원본 저장',exact:true}).click();const raw=await original;expect(raw.suggestedFilename()).toBe('csi001.tif');expect(await readFile((await raw.path())!)).toEqual(originalBytes);
+ await expect(viewer.getByRole('button',{name:'이동',exact:true})).toHaveAttribute('aria-pressed','true');
+ await viewer.getByRole('button',{name:'지우개',exact:true}).click();
+ await page.mouse.click(plane.x+plane.width*.425,plane.y+plane.height*.4);
+ await expect(viewer.locator('.product-measure-overlay rect')).toHaveCount(0);await expect(viewer.locator('.product-measure-overlay line')).toHaveCount(1);
+ await viewer.getByRole('button',{name:'되돌리기',exact:true}).click();await expect(viewer.locator('.product-measure-overlay rect')).toHaveCount(1);
+ await viewer.getByRole('button',{name:'지우개',exact:true}).click();await expect(viewer.getByRole('button',{name:'이동',exact:true})).toHaveAttribute('aria-pressed','true');
  await viewer.getByRole('button',{name:'되돌리기',exact:true}).click();await expect(viewer.locator('.product-measure-overlay rect')).toHaveCount(0);
  await viewer.getByRole('button',{name:'다음',exact:true}).click();await expect(viewer.locator('img')).toHaveAttribute('alt','csi002.tif');
  await page.keyboard.press('Escape');await expect(viewer).toHaveCount(0);
