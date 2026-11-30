@@ -1,5 +1,7 @@
-import { readdir, realpath, stat, readFile } from 'node:fs/promises';
-import { resolve, relative, isAbsolute, extname, sep } from 'node:path';
+import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { readdir, realpath, stat, readFile, open } from 'node:fs/promises';
+import { resolve, relative, isAbsolute, extname, sep, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import * as bmp from 'bmp-ts';
@@ -60,13 +62,35 @@ export class ProductImageStore {
       return {id,name,thumbnailUrl:`/api/product-images/preview?id=${id}&size=thumb`,previewUrl:`/api/product-images/preview?id=${id}&size=large`};
     }),total:names.length,page,pageSize:48};
   }
-  async preview(id:string,size:string):Promise<Buffer> {
-    if (!['thumb','large'].includes(size) || id.length>4096) throw new Error('잘못된 미리보기 요청입니다.');
+  async file(id:string) {
+    if(id.length>4096) throw new Error('잘못된 이미지 식별자입니다.');
     const parts:unknown=JSON.parse(Buffer.from(id,'base64url').toString());
     if (!Array.isArray(parts)||parts.length!==3||parts.some(x=>typeof x!=='string'||!x||x==='.'||x==='..'||/[\\/]/.test(x))||!['csi','side'].includes(parts[1].toLowerCase())||!formats.has(extname(parts[2]).toLowerCase())) throw new Error('잘못된 이미지 식별자입니다.');
-    const path=await this.inside(parts);
-    const info=await stat(path);
+    const path=await this.inside(parts),info=await stat(path);
     if(!info.isFile()) throw new Error('이미지 파일이 없습니다.');
+    return {path,info};
+  }
+  async metadata(id:string) {
+    const {path}=await this.file(id);
+    let width:number,height:number;
+    if(extname(path).toLowerCase()==='.bmp') {
+      const file=await open(path,'r');
+      try {
+        const header=Buffer.alloc(54);const {bytesRead}=await file.read(header,0,54,0);
+        if(bytesRead<54||header.toString('ascii',0,2)!=='BM'||header.readUInt32LE(14)<40)throw new Error('BMP 헤더를 읽을 수 없습니다.');
+        width=header.readInt32LE(18);height=Math.abs(header.readInt32LE(22));
+      } finally {await file.close();}
+    } else {
+      const data=await sharp(path,{limitInputPixels:128_000_000,page:0}).metadata();
+      width=data.width!;height=data.height!;
+      if([5,6,7,8].includes(data.orientation||0))[width,height]=[height,width];
+    }
+    if(!width||!height||width<0||height<0||width*height>128_000_000)throw new Error('원본 이미지 크기가 잘못되었거나 제한을 초과합니다.');
+    return {width,height};
+  }
+  async preview(id:string,size:string):Promise<Buffer> {
+    if (!['thumb','large'].includes(size)) throw new Error('잘못된 미리보기 요청입니다.');
+    const {path,info}=await this.file(id);
     const key=createHash('sha256').update(`${path}|${info.size}|${info.mtimeMs}|${size}`).digest('hex');
     if(this.cache.has(key)) return this.cache.get(key)!;
     const existing=this.pending.get(key);if(existing)return existing;
@@ -101,6 +125,17 @@ export function productImagesPlugin(root:string):Plugin {
     if(req.method!=='GET'){res.statusCode=405;res.end();return;}
     try {
       const url=new URL(req.url||'/','http://localhost');
+      if(url.pathname==='/original') {
+        const {path,info}=await store.file(url.searchParams.get('id')||'');
+        const name=encodeURIComponent(basename(path)).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16));
+        res.setHeader('Content-Type','application/octet-stream');
+        res.setHeader('Content-Disposition',`attachment; filename*=UTF-8''${name}`);
+        res.setHeader('Content-Length',info.size);
+        await pipeline(createReadStream(path),res);return;
+      }
+      if(url.pathname==='/metadata') {
+        res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(await store.metadata(url.searchParams.get('id')||'')));return;
+      }
       if(url.pathname==='/preview') {
         const data=await store.preview(url.searchParams.get('id')||'',url.searchParams.get('size')||'thumb');
         res.setHeader('Content-Type','image/jpeg');res.end(data);return;
@@ -110,6 +145,8 @@ export function productImagesPlugin(root:string):Plugin {
       if(url.pathname==='/files'){res.end(JSON.stringify(await store.files(url.searchParams.get('product')||'',url.searchParams.get('kind') as ImageKind,Number(url.searchParams.get('page')||1))));return;}
       res.statusCode=404;res.end(JSON.stringify({message:'Not found'}));
     } catch(error) {
+      if(res.headersSent){res.destroy();return;}
+      res.removeHeader('Content-Length');res.removeHeader('Content-Disposition');
       res.statusCode=400;res.setHeader('Content-Type','application/json; charset=utf-8');
       res.end(JSON.stringify({message:`이미지 조회 실패: ${error instanceof Error ? error.message : '폴더 또는 파일을 확인하세요.'}`}));
     }

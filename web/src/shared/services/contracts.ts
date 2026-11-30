@@ -1,4 +1,4 @@
-import type { ImageKind, ImageProduct, ProductImagePage } from '../domain/productImages';
+import type { ImageKind, ImageProduct, ProductImagePage, ImageDimensions } from '../domain/productImages';
 import type { CandidateQuery, ImageCandidate, DatasetVersion, ModelVersion, ExternalTool, HubSnapshot, HubScenario } from '../domain/management';
 import type { Page } from '../domain/models';
 import type { Equipment, InspectionQuery, InspectionPage, ProductRecord, InspectionReview } from '../domain/models';
@@ -15,7 +15,7 @@ export interface ReviewRepository {
  save(draft:ReviewDraft):Promise<InspectionReview[]>;
  defectTypes():Promise<{id:string;label:string}[]>;
 }
-export interface ProductImageRepository { products(options?:RequestOptions):Promise<{root:string; products:ImageProduct[]}>; files(product:string,kind:ImageKind,page:number,options?:RequestOptions):Promise<ProductImagePage> }
+export interface ProductImageRepository { metadata(id:string,options?:RequestOptions):Promise<ImageDimensions>; products(options?:RequestOptions):Promise<{root:string; products:ImageProduct[]}>; files(product:string,kind:ImageKind,page:number,options?:RequestOptions):Promise<ProductImagePage> }
 export interface StudioServices { productImages:ProductImageRepository; equipment: EquipmentRepository; inspections: InspectionRepository; auth: AuthProvider; reviews:ReviewRepository; catalog: CatalogRepository; hub:HubRepository; dataMode: 'mock'; hubMode:'mock'|'live' }
 
 /** Prototype metadata contracts. No training, file execution or Collector commands. */

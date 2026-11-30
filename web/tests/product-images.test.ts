@@ -25,6 +25,8 @@ describe('real product image folders',()=>{
     const bytes=bmpFixture(bits);const name=`image${bits}.BMP`;await writeFile(join(root,'10B224','Side',name),bytes);
     const decoded=decodeBmp(bytes);expect([...decoded.data.subarray(0,6)]).toEqual(bits===8?[10,10,10,240,240,240]:[255,0,0,0,255,0]);
     const store=new ProductImageStore(root),file=(await store.files('10B224','Side',1)).items.find(x=>x.name===name)!;
+    expect(await store.metadata(file.id)).toEqual({width:2,height:2});
+    expect(await readFile((await store.file(file.id)).path)).toEqual(bytes);
     for(const size of ['thumb','large']){const preview=await store.preview(file.id,size);expect(await sharp(preview).metadata()).toMatchObject({format:'jpeg',width:2,height:2});}
     expect(await readFile(join(root,'10B224','Side',name))).toEqual(bytes);
    }
@@ -50,6 +52,19 @@ describe('real product image folders',()=>{
    await expect(store.preview(Buffer.from(JSON.stringify(['..','CSI','secret.png'])).toString('base64url'),'thumb')).rejects.toThrow();
    await expect(store.preview(csi.id,'invalid')).rejects.toThrow();expect((await store.files('Other','CSI',1)).items).toEqual([]);
   } finally {await rm(root,{recursive:true,force:true});}
+ });
+ it('preserves source dimensions across resized previews and EXIF orientation',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'studio-dimensions-'));
+  try {
+   await mkdir(join(root,'P','CSI'),{recursive:true});
+   await sharp({create:{width:5000,height:20,channels:3,background:'#123456'}}).png().toFile(join(root,'P','CSI','wide.png'));
+   await sharp({create:{width:20,height:10,channels:3,background:'#654321'}}).jpeg().withMetadata({orientation:6}).toFile(join(root,'P','CSI','rotated.jpg'));
+   const store=new ProductImageStore(root),files=(await store.files('P','CSI',1)).items;
+   const wide=files.find(x=>x.name==='wide.png')!,rotated=files.find(x=>x.name==='rotated.jpg')!;
+   expect(await store.metadata(wide.id)).toEqual({width:5000,height:20});expect((await sharp(await store.preview(wide.id,'large')).metadata()).width).toBe(4096);
+   expect(await store.metadata(rotated.id)).toEqual({width:10,height:20});expect((await sharp(await store.preview(rotated.id,'large')).metadata()).width).toBe(10);
+   const escape=Buffer.from(JSON.stringify(['..','CSI','secret.png'])).toString('base64url');await expect(store.file(escape)).rejects.toThrow();await expect(store.metadata(escape)).rejects.toThrow();
+  }finally{await rm(root,{recursive:true,force:true});}
  });
  it('reports missing roots and corrupt images without substituting mock data',async()=>{
   await expect(new ProductImageStore(join(tmpdir(),'missing-studio-image-root')).products()).rejects.toThrow();
