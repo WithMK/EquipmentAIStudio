@@ -17,6 +17,8 @@
 
 ### 서버 PC에서 실제 DatasetHub 수집 상태 보기
 
+Studio 공통 상단에서 Hub 실행/종료/응답 없음 상태를 확인하고 종료된 Hub를 시작할 수 있습니다. 서버의 EXE 경로 설정과 실행 방법은 [Hub 감시 및 시작](docs/HUB-LIFECYCLE.md)을 참고하세요.
+
 1. 서버 PC에서 DatasetHub Desktop을 실행하고, Collector 설정의 PC별 `sourceRoot`/`imageSourceRoot`를 개발 PC의 SMB 공유 경로(예: `\\개발PC_IP\Log`)로 등록합니다. 파일 목록 읽기 권한과 수집 실행 결과는 DatasetHub에서 확인합니다. 개발 PC에는 별도 앱을 설치하지 않습니다.
 2. **같은 서버 PC**에서 `Start-Studio-Connected.bat`를 실행합니다. `http://localhost:5173/`의 DatasetHub 메뉴가 `http://127.0.0.1:5180`의 DatasetHub Desktop 상태 API를 서버 내부에서 조회합니다. 브라우저가 공유 폴더에 직접 접근하지 않습니다.
 3. Studio의 DatasetHub 화면은 30초마다 수집 이력과 PC별 마지막 공유 폴더 접근 상태를 갱신합니다. 마지막 수집 시도 이후 연결이 바뀌었다면 다음 수집 시도에서 상태가 갱신됩니다. DatasetHub API가 중지되거나 설정을 읽지 못하면 오류를 표시하며 Mock 정상 상태로 대체하지 않습니다.
