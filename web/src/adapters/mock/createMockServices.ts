@@ -1,3 +1,4 @@
+import { createProductImageRepository } from '../product-images/repository';
 import { createCatalogRepository } from './catalogRepository';
 import { createHubRepository } from './hubRepository';
 import { createReviewRepository } from './reviewRepository';
@@ -12,6 +13,7 @@ export function createMockServices(): StudioServices {
   const reviewable=new Set(records.flatMap(r=>r.images.filter(i=>i.availability==='available').map(i=>i.id)));
   const reviews=createReviewRepository(auth,id=>reviewable.has(id));
   return {
+    productImages: createProductImageRepository(), // Folder browser is real independently of inspection fixtures.
     dataMode: 'mock',
     hubMode: 'mock',
     auth,

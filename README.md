@@ -13,6 +13,10 @@
 
 처음 관리 메뉴를 열면 **더미 Dataset 5개 · 모델 3개 · 외부 도구 1개**를 자동 추가합니다. `[DEMO]` 접두어로 구분하며 기존 사용자 데이터와 검토 이력을 보존합니다. 새로고침·재접속 때 중복 생성하지 않습니다. 샘플 성능과 경로는 예시이며 실제 학습/설치 결과가 아닙니다.
 
+## 실제 제품 이미지 보기
+
+왼쪽 **제품 이미지** 메뉴에서 제품 폴더별 CSI/Side 이미지 목록과 확대 Viewer를 사용할 수 있습니다. 기본 경로는 `config/studio.json`의 `D:/Workspace/MCDev/CSITrimming/Data/Image`입니다. 제품/이미지를 추가한 후 화면의 목록 새로고침으로 반영합니다. [폴더 구조·설정·지원 형식](docs/PRODUCT-IMAGES.md)을 참고하세요. 기존 Inspection Explorer는 Mock을 유지합니다.
+
 ## 실행 — Windows
 
 ### 서버 PC에서 실제 DatasetHub 수집 상태 보기
