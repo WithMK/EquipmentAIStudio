@@ -1,11 +1,11 @@
+import { originalBytes, originalId } from './imageFixture';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 test('product folders, CSI/Side thumbnails, viewer and empty category',async({page})=>{
  const image='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="800" height="400" fill="#38755b"/></svg>');
  await page.route('**/api/product-images/products',route=>route.fulfill({json:{root:'D:/test/Data/Image',products:[{name:'10B224',kinds:['CSI','Side']},{name:'OnlySide',kinds:['Side']}]}}));
- await page.route('**/api/product-images/files?*',route=>{const kind=new URL(route.request().url()).searchParams.get('kind');return route.fulfill({json:{items:kind==='CSI'?[{id:'a',name:'csi001.tif',thumbnailUrl:image,previewUrl:image},{id:'b',name:'csi002.tif',thumbnailUrl:image,previewUrl:image}]:[],total:kind==='CSI'?2:0,page:1,pageSize:48}});});
+ await page.route('**/api/product-images/files?*',route=>{const kind=new URL(route.request().url()).searchParams.get('kind');return route.fulfill({json:{items:kind==='CSI'?[{id:originalId,name:'csi001.tif',thumbnailUrl:image,previewUrl:image},{id:'b',name:'csi002.tif',thumbnailUrl:image,previewUrl:image}]:[],total:kind==='CSI'?2:0,page:1,pageSize:48}});});
  await page.route('**/api/product-images/metadata?*',route=>route.fulfill({json:{width:8000,height:4000}}));
- await page.route('**/api/product-images/original?*',route=>route.fulfill({body:'unchanged-original-content',headers:{'content-type':'application/octet-stream','content-disposition':'attachment; filename=csi001.tif'}}));
  await page.goto('product-images');await expect(page.getByRole('heading',{name:'제품 이미지',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'이미지 열기 csi001.tif',exact:true}).click();const viewer=page.getByRole('dialog',{name:'이미지 확대'});await expect(viewer).toBeVisible();
  await viewer.getByRole('button',{name:'확대',exact:true}).click();await expect(viewer.locator('output')).toHaveText('125%');
@@ -25,7 +25,7 @@ test('product folders, CSI/Side thumbnails, viewer and empty category',async({pa
  await draw(.2,.3,.7,.3);await expect(viewer.locator('.product-measure-overlay line')).toHaveCount(1);await expect(viewer.locator('.product-measure-overlay text')).toContainText('µm');
  await viewer.getByRole('button',{name:'사각형 측정',exact:true}).click();await draw(.25,.4,.6,.7);await expect(viewer.locator('.product-measure-overlay rect')).toHaveCount(1);
  const capture=page.waitForEvent('download');await viewer.getByRole('button',{name:'화면 캡처',exact:true}).click();const png=await capture;expect(png.suggestedFilename()).toBe('csi001_annotated.png');const pngBytes=await readFile((await png.path())!);expect([...pngBytes.subarray(0,8)]).toEqual([137,80,78,71,13,10,26,10]);
- const original=page.waitForEvent('download');await viewer.getByRole('link',{name:'원본 저장',exact:true}).click();const raw=await original;expect(raw.suggestedFilename()).toBe('csi001.tif');expect(await readFile((await raw.path())!,'utf8')).toBe('unchanged-original-content');
+ const original=page.waitForEvent('download');await viewer.getByRole('link',{name:'원본 저장',exact:true}).click();const raw=await original;expect(raw.suggestedFilename()).toBe('csi001.tif');expect(await readFile((await raw.path())!)).toEqual(originalBytes);
  await viewer.getByRole('button',{name:'되돌리기',exact:true}).click();await expect(viewer.locator('.product-measure-overlay rect')).toHaveCount(0);
  await viewer.getByRole('button',{name:'다음',exact:true}).click();await expect(viewer.locator('img')).toHaveAttribute('alt','csi002.tif');
  await page.keyboard.press('Escape');await expect(viewer).toHaveCount(0);
