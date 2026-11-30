@@ -13,6 +13,7 @@ export function createMockServices(): StudioServices {
   const reviews=createReviewRepository(auth,id=>reviewable.has(id));
   return {
     dataMode: 'mock',
+    hubMode: 'mock',
     auth,
     reviews,
     catalog:createCatalogRepository(records,reviews,undefined,true),

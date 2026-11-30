@@ -5,7 +5,7 @@ export interface DatasetItem { imageId:string; productKey:string; productId:stri
 export interface DatasetVersion { id:string; name:string; version:string; status:'draft'|'frozen'; createdAt:string; frozenAt?:string; items:DatasetItem[] }
 export interface ModelVersion { id:string; name:string; version:string; datasetId:string; trainedAt:string; accuracy:number; evaluationNotes:string; artifactPath:string; status:'development'|'validation'|'production'; createdAt:string }
 export interface ExternalTool { id:string; name:string; version:string; installPath:string; notes:string; createdAt:string }
-export interface HubPc { machineId:string; pcId:string; target:'Log'|'Image'; state:'success'|'warning'|'error'|'unknown'; access:'available'|'unavailable'|'unknown'; lastAttemptAt?:string; lastSuccessAt?:string; lastError?:string; recovery:string }
+export interface HubPc { machineId:string; pcId:string; target:'Log'|'Image'|'Log+Image'; state:'success'|'warning'|'error'|'unknown'|'running'|'inactive'|'none'; access:'available'|'unavailable'|'unknown'; lastAttemptAt?:string; lastSuccessAt?:string; lastError?:string; recovery:string; collectionState?:string; connection?:string }
 export interface HubEvent { id:string; machineId:string; pcId:string; at:string; type:'failure'|'retry'|'recovered'; message:string }
-export interface HubSnapshot { id:string; state:'online'|'offline'; observedAt:string; lastHeartbeatAt:string; pcs:HubPc[]; events:HubEvent[] }
+export interface HubSnapshot { id:string; state:'online'|'offline'; observedAt:string; lastHeartbeatAt?:string|null; pcs:HubPc[]; events:HubEvent[] }
 export type HubScenario = 'mixed'|'healthy'|'offline';

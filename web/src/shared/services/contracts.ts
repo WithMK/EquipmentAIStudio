@@ -14,7 +14,7 @@ export interface ReviewRepository {
  save(draft:ReviewDraft):Promise<InspectionReview[]>;
  defectTypes():Promise<{id:string;label:string}[]>;
 }
-export interface StudioServices { equipment: EquipmentRepository; inspections: InspectionRepository; auth: AuthProvider; reviews:ReviewRepository; catalog: CatalogRepository; hub:HubRepository; dataMode: 'mock' }
+export interface StudioServices { equipment: EquipmentRepository; inspections: InspectionRepository; auth: AuthProvider; reviews:ReviewRepository; catalog: CatalogRepository; hub:HubRepository; dataMode: 'mock'; hubMode:'mock'|'live' }
 
 /** Prototype metadata contracts. No training, file execution or Collector commands. */
 export interface CatalogRepository {
