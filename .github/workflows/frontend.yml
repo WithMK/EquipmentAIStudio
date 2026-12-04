@@ -26,6 +26,14 @@ jobs:
       - run: npm run test:e2e
       - name: Windows double-click launcher smoke test
         run: powershell -NoProfile -File ../scripts/test-launcher.ps1
+      - name: Build connected Hub lifecycle UI
+        run: npm run build
+        env:
+          VITE_HUB_MODE: live
+      - name: Test connected Hub lifecycle UI
+        run: npx playwright test e2e/hub-lifecycle.spec.ts
+        env:
+          VITE_HUB_MODE: live
       - name: Build platform mount
         run: npm run build
         env:

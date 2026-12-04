@@ -13,7 +13,21 @@
 
 처음 관리 메뉴를 열면 **더미 Dataset 5개 · 모델 3개 · 외부 도구 1개**를 자동 추가합니다. `[DEMO]` 접두어로 구분하며 기존 사용자 데이터와 검토 이력을 보존합니다. 새로고침·재접속 때 중복 생성하지 않습니다. 샘플 성능과 경로는 예시이며 실제 학습/설치 결과가 아닙니다.
 
+## 실제 제품 이미지 보기
+
+왼쪽 **제품 이미지** 메뉴에서 제품 폴더별 CSI/Side 이미지 목록과 확대 Viewer를 사용할 수 있습니다. 기본 경로는 `config/studio.json`의 `D:/Workspace/MCDev/CSITrimming/Data/Image`입니다. 제품/이미지를 추가한 후 화면의 목록 새로고침으로 반영합니다. [폴더 구조·설정·지원 형식](docs/PRODUCT-IMAGES.md)을 참고하세요. 기존 Inspection Explorer는 Mock을 유지합니다.
+
 ## 실행 — Windows
+
+### 서버 PC에서 실제 DatasetHub 수집 상태 보기
+
+Studio 공통 상단에서 Hub 실행/종료/응답 없음 상태를 확인하고 종료된 Hub를 시작할 수 있습니다. 서버의 EXE 경로 설정과 실행 방법은 [Hub 감시 및 시작](docs/HUB-LIFECYCLE.md)을 참고하세요.
+
+1. 서버 PC에서 DatasetHub Desktop을 실행하고, Collector 설정의 PC별 `sourceRoot`/`imageSourceRoot`를 개발 PC의 SMB 공유 경로(예: `\\개발PC_IP\Log`)로 등록합니다. 파일 목록 읽기 권한과 수집 실행 결과는 DatasetHub에서 확인합니다. 개발 PC에는 별도 앱을 설치하지 않습니다.
+2. **같은 서버 PC**에서 `Start-Studio-Connected.bat`를 실행합니다. `http://localhost:5173/`의 DatasetHub 메뉴가 `http://127.0.0.1:5180`의 DatasetHub Desktop 상태 API를 서버 내부에서 조회합니다. 브라우저가 공유 폴더에 직접 접근하지 않습니다.
+3. Studio의 DatasetHub 화면은 30초마다 수집 이력과 PC별 마지막 공유 폴더 접근 상태를 갱신합니다. 마지막 수집 시도 이후 연결이 바뀌었다면 다음 수집 시도에서 상태가 갱신됩니다. DatasetHub API가 중지되거나 설정을 읽지 못하면 오류를 표시하며 Mock 정상 상태로 대체하지 않습니다.
+
+`Start-Studio.bat`는 기존 Mock 시연 방식입니다. Connected 실행 중에도 **검사 Explorer·Review·Dataset·Model은 Mock**이며 Hub 화면만 실제 수집 이력을 표시합니다. DatasetHub API는 서버 PC의 루프백 주소에만 열려 있고 Studio 미리보기 서버가 `/api/hub`를 내부 프록시합니다. 두 프로그램은 서버 PC에서 계속 실행되어야 합니다. 실제 네트워크와 SMB 공유 접근 권한은 서버 PC에서 시험해야 합니다.
 
 Node.js 24 LTS와 Git이 필요합니다. 현재 개발 브랜치는 `feat/studio-phase5-6-management`입니다.
 
